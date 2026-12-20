@@ -1,4 +1,13 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBearerAuth,
   ApiCreatedResponse,
@@ -12,7 +21,10 @@ import { CurrentUser } from '@shared/presentation/current-user.decorator';
 import { JwtAuthGuard } from '@shared/presentation/jwt-auth.guard';
 import { CreateSubscriptionUseCase } from '../application/use-cases/create-subscription.use-case';
 import { ListSubscriptionsUseCase } from '../application/use-cases/list-subscriptions.use-case';
+import { QuoteSubscriptionUseCase } from '../application/use-cases/quote-subscription.use-case';
 import { CreateSubscriptionRequestDto } from './dto/create-subscription-request.dto';
+import { SubscriptionQuoteQueryDto } from './dto/subscription-quote-query.dto';
+import { SubscriptionQuoteResponseDto } from './dto/subscription-quote-response.dto';
 import { SubscriptionResponseDto } from './dto/subscription-response.dto';
 
 /**
@@ -27,7 +39,23 @@ export class SubscriptionsController {
   constructor(
     private readonly createSubscription: CreateSubscriptionUseCase,
     private readonly listSubscriptions: ListSubscriptionsUseCase,
+    private readonly quoteSubscription: QuoteSubscriptionUseCase,
   ) {}
+
+  @Get('quote')
+  @ApiOperation({ summary: 'Price a monthly plan by its contracted hours (not persisted)' })
+  @ApiOkResponse({ type: SubscriptionQuoteResponseDto })
+  async quote(
+    @CurrentUser() principal: AuthenticatedPrincipal,
+    @Query() query: SubscriptionQuoteQueryDto,
+  ): Promise<SubscriptionQuoteResponseDto> {
+    const result = await this.quoteSubscription.execute({
+      currency: currencyForCountryCode(principal.country),
+      planType: query.planType,
+      contractedHours: query.contractedHours,
+    });
+    return SubscriptionQuoteResponseDto.fromResult(result);
+  }
 
   @Post()
   @HttpCode(HttpStatus.CREATED)
@@ -43,6 +71,7 @@ export class SubscriptionsController {
       careRecipientId: body.careRecipientId,
       planType: body.planType,
       startDate: body.startDate,
+      contractedHours: body.contractedHours,
     });
     return SubscriptionResponseDto.fromResult(result);
   }

@@ -71,6 +71,18 @@ export class FakeCarePlanRepository implements CarePlanRepository {
         prices: [CarePlanPrice.create(Currency.UnitedStatesDollar, usd(50_000), usd(0))],
       }),
     ],
+    [
+      CarePlanType.Premium,
+      CarePlan.rehydrate('plan-premium', {
+        type: CarePlanType.Premium,
+        name: 'Premium Monthly Plan',
+        description: 'Dedicated coordination and enhanced reporting.',
+        billingModel: BillingModel.Monthly,
+        allowedHours: [],
+        active: true,
+        prices: [CarePlanPrice.create(Currency.UnitedStatesDollar, usd(90_000), usd(0))],
+      }),
+    ],
   ]);
 
   findByType(type: CarePlanType): Promise<CarePlan | null> {

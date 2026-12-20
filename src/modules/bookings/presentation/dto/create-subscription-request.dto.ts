@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsDateString, IsIn, IsUUID } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsDateString, IsIn, IsInt, IsOptional, IsPositive, IsUUID } from 'class-validator';
 import { CarePlanType } from '@modules/care-plans/domain/care-plan-type.enum';
 
 const MONTHLY_PLANS = [CarePlanType.StandardMonthly, CarePlanType.Premium, CarePlanType.LiveIn];
@@ -17,4 +17,13 @@ export class CreateSubscriptionRequestDto {
   @ApiProperty({ example: '2026-08-01', description: 'Start date as an ISO calendar date' })
   @IsDateString()
   startDate!: string;
+
+  @ApiPropertyOptional({
+    example: 100,
+    description: 'Contracted care hours; required for an hours priced Standard or Premium plan',
+  })
+  @IsOptional()
+  @IsInt()
+  @IsPositive()
+  contractedHours?: number;
 }

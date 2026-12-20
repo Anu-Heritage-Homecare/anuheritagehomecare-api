@@ -10,6 +10,7 @@ export interface SubscriptionResult {
   planType: CarePlanType;
   status: SubscriptionStatus;
   startDate: string;
+  contractedHours: number | null;
   currency: Currency;
   monthlyPriceMinor: number;
   createdAt: string;
@@ -24,6 +25,7 @@ export function toSubscriptionResult(subscription: Subscription): SubscriptionRe
     planType: subscription.planType,
     status: subscription.status,
     startDate: subscription.startDate.toISOString().slice(0, 10),
+    contractedHours: subscription.contractedHours,
     currency: subscription.monthlyPrice.currency,
     monthlyPriceMinor: subscription.monthlyPrice.amountMinor,
     createdAt: subscription.createdAt.toISOString(),

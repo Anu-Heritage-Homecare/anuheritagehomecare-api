@@ -21,6 +21,9 @@ export class SubscriptionResponseDto {
   @ApiProperty({ example: '2026-08-01' })
   startDate!: string;
 
+  @ApiProperty({ nullable: true, description: 'Contracted hours the price was computed from' })
+  contractedHours!: number | null;
+
   @ApiProperty({ enum: Currency, enumName: 'Currency' })
   currency!: Currency;
 
@@ -40,6 +43,7 @@ export class SubscriptionResponseDto {
     dto.planType = result.planType;
     dto.status = result.status;
     dto.startDate = result.startDate;
+    dto.contractedHours = result.contractedHours;
     dto.currency = result.currency;
     dto.monthlyPriceMinor = result.monthlyPriceMinor;
     dto.createdAt = result.createdAt;

@@ -1766,6 +1766,8 @@ model Subscription {
   careRecipientId   String             @db.Uuid
   planType          CarePlanType
   startDate         DateTime           @db.Date
+  // Contracted care hours the monthly price was computed from; null for quoted plans.
+  contractedHours   Int?
   currency          Currency
   monthlyPriceMinor Int
   status            SubscriptionStatus @default(PENDING_PAYMENT)

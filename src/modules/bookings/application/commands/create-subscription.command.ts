@@ -7,4 +7,6 @@ export interface CreateSubscriptionCommand {
   careRecipientId: string;
   planType: string;
   startDate: string;
+  /** Contracted hours; required for an hours priced Standard or Premium plan. */
+  contractedHours?: number;
 }
