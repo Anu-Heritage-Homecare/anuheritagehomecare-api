@@ -1,4 +1,6 @@
 import { Currency } from '@shared/domain/currency.enum';
+import { CarePlanType } from '../care-plan-type.enum';
+import { BillingRules } from './billing-schedule';
 import { HourlyPricingConfig } from './pricing-policy';
 
 /**
@@ -47,3 +49,25 @@ const NGN_PRICING: HourlyPricingConfig = {
 export function pricingConfigForCurrency(currency: Currency): HourlyPricingConfig | null {
   return currency === Currency.NigerianNaira ? NGN_PRICING : null;
 }
+
+/**
+ * The provisional billing cadence rules (FR-01.05): rollover entitlement per plan
+ * (Standard 20 percent, Premium 40 percent of contracted hours) and the Flexible
+ * block validity bands. Market agnostic. Provisional, so held here in one place.
+ *
+ * shortcut: provisional figures in code; move to effective dated database
+ * configuration before launch, as with the pricing figures above.
+ */
+export const ANU_BILLING_RULES: BillingRules = {
+  rolloverBps: {
+    [CarePlanType.StandardMonthly]: 2_000,
+    [CarePlanType.Premium]: 4_000,
+  },
+  flexibleBlockValidity: [
+    { minHours: 10, maxHours: 19, days: 30 },
+    { minHours: 20, maxHours: 39, days: 60 },
+    { minHours: 40, maxHours: 79, days: 90 },
+    { minHours: 80, maxHours: 119, days: 180 },
+    { minHours: 120, maxHours: null, days: 365 },
+  ],
+};
