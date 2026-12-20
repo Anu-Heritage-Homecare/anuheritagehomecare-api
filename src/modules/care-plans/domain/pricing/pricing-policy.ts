@@ -19,6 +19,28 @@ export interface ManagementFeeBand {
   feeMinor: number;
 }
 
+/** The named Flexible rate options a family can book (FR-01.02). */
+export enum FlexibleRateOption {
+  /** Daytime hours at the hourly rate, floored at the one hour minimum. */
+  StandardHourly = 'STANDARD_HOURLY',
+  /** Overnight sleep in cover: a fixed length session at a reduced rate. */
+  SleepIn = 'SLEEP_IN',
+  /** Active overnight cover: a fixed length session at the active rate. */
+  ActiveOvernight = 'ACTIVE_OVERNIGHT',
+  /** Continuous 24h rotating cover: a "from" figure the office confirms. */
+  Continuous24h = 'CONTINUOUS_24H',
+}
+
+/** A fixed length Flexible session priced as one all in figure. */
+export interface FixedFlexibleRate {
+  /** The fixed session length in hours. */
+  hours: number;
+  /** The all in price for the session. */
+  priceMinor: number;
+  /** True when the figure is indicative ("from") and the office must confirm. */
+  quoteRequired: boolean;
+}
+
 /**
  * The configurable pricing inputs for one currency. Every figure the client
  * supplied is provisional, so this is a plain data shape the caller provides,
@@ -35,6 +57,22 @@ export interface HourlyPricingConfig {
   premiumManagementFeeBands: ManagementFeeBand[];
   /** Below this many contracted hours a Premium plan needs a manual quote. */
   premiumMinimumHours: number;
+  /** Overnight sleep in rate card entry. */
+  sleepIn: FixedFlexibleRate;
+  /** Active overnight rate card entry. */
+  activeOvernight: FixedFlexibleRate;
+  /** Continuous 24h rotating cover rate card entry (quoted). */
+  continuous24h: FixedFlexibleRate;
+}
+
+/** The server computed price of one Flexible booking (FR-01.02). */
+export interface FlexiblePriceBreakdown {
+  rateOption: FlexibleRateOption;
+  /** The billed hours: the chosen hours, or the fixed length of a session option. */
+  hours: number;
+  subtotalMinor: number;
+  /** True when the figure is indicative and the office must confirm (24h cover). */
+  quoteRequired: boolean;
 }
 
 /** The full server computed price breakdown of a monthly subscription. */
@@ -99,6 +137,49 @@ export function premiumManagementFeeMinor(
  */
 export function flexibleSubtotalMinor(hours: number, config: HourlyPricingConfig): number {
   return Math.max(hours * config.hourlyRateMinor, config.oneHourMinimumMinor);
+}
+
+/**
+ * Price one Flexible booking by its chosen rate option. Standard hourly bills the
+ * chosen hours at the hourly rate (floored at the one hour minimum); the sleep in,
+ * active overnight and 24h options are fixed length sessions billed at their all in
+ * figure. The 24h figure is a "from" price, so its breakdown is flagged
+ * `quoteRequired` for the office to confirm before the booking is taken.
+ */
+export function priceFlexibleBooking(
+  option: FlexibleRateOption,
+  hours: number,
+  config: HourlyPricingConfig,
+): FlexiblePriceBreakdown {
+  if (option === FlexibleRateOption.StandardHourly) {
+    return {
+      rateOption: option,
+      hours,
+      subtotalMinor: flexibleSubtotalMinor(hours, config),
+      quoteRequired: false,
+    };
+  }
+  const rate = fixedRateFor(option, config);
+  return {
+    rateOption: option,
+    hours: rate.hours,
+    subtotalMinor: rate.priceMinor,
+    quoteRequired: rate.quoteRequired,
+  };
+}
+
+function fixedRateFor(
+  option: Exclude<FlexibleRateOption, FlexibleRateOption.StandardHourly>,
+  config: HourlyPricingConfig,
+): FixedFlexibleRate {
+  switch (option) {
+    case FlexibleRateOption.SleepIn:
+      return config.sleepIn;
+    case FlexibleRateOption.ActiveOvernight:
+      return config.activeOvernight;
+    case FlexibleRateOption.Continuous24h:
+      return config.continuous24h;
+  }
 }
 
 /**

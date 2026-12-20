@@ -41,6 +41,36 @@ export class BookingPrice extends ValueObject<BookingPriceProps> {
     });
   }
 
+  /**
+   * Build a price from an already computed subtotal, for the Flexible rate card
+   * where a fixed length session (sleep in, active overnight) is an all in figure
+   * rather than the hourly rate times the hours. The total adds the service fee.
+   */
+  public static ofSubtotal(params: {
+    hourlyRate: Money;
+    hours: number;
+    subtotal: Money;
+    serviceFee: Money;
+  }): BookingPrice {
+    if (!Number.isInteger(params.hours) || params.hours <= 0) {
+      throw new ValidationException('Booking hours must be a positive whole number');
+    }
+    if (
+      params.hourlyRate.currency !== params.subtotal.currency ||
+      params.subtotal.currency !== params.serviceFee.currency
+    ) {
+      throw new ValidationException('Booking price amounts must share a currency');
+    }
+    return new BookingPrice({
+      currency: params.subtotal.currency,
+      hourlyRate: params.hourlyRate,
+      hours: params.hours,
+      subtotal: params.subtotal,
+      serviceFee: params.serviceFee,
+      total: params.subtotal.add(params.serviceFee),
+    });
+  }
+
   public static rehydrate(props: BookingPriceProps): BookingPrice {
     return new BookingPrice(props);
   }

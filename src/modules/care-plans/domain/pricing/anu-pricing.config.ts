@@ -35,6 +35,12 @@ const NGN_PRICING: HourlyPricingConfig = {
     { minHours: 200, maxHours: null, feeMinor: 6_000_000 },
   ],
   premiumMinimumHours: 20,
+  // Overnight sleep in cover: 12h for 15,000 naira (a reduced 1,250/hour rate).
+  sleepIn: { hours: 12, priceMinor: 1_500_000, quoteRequired: false },
+  // Active overnight cover: 12h for 30,000 naira.
+  activeOvernight: { hours: 12, priceMinor: 3_000_000, quoteRequired: false },
+  // Continuous 24h rotating cover: from 60,000 naira, confirmed by the office.
+  continuous24h: { hours: 24, priceMinor: 6_000_000, quoteRequired: true },
 };
 
 /** The pricing config for a market, or null where no figures are configured yet. */

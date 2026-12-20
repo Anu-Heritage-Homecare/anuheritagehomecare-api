@@ -2,9 +2,11 @@ import { Currency } from '@shared/domain/currency.enum';
 import { pricingConfigForCurrency } from './anu-pricing.config';
 import { CarePlanType } from '../care-plan-type.enum';
 import {
+  FlexibleRateOption,
   flexibleSubtotalMinor,
   marginalDiscountMinor,
   premiumManagementFeeMinor,
+  priceFlexibleBooking,
   priceMonthlySubscription,
 } from './pricing-policy';
 
@@ -53,6 +55,43 @@ describe('pricing policy (Nigeria figures)', () => {
     it('charges hours at the rate once above the minimum', () => {
       // 4 hours = 10,000 naira; the minimum does not bind.
       expect(flexibleSubtotalMinor(4, config)).toBe(1_000_000);
+    });
+  });
+
+  describe('Flexible rate card', () => {
+    it('bills standard hourly at the chosen hours', () => {
+      const breakdown = priceFlexibleBooking(FlexibleRateOption.StandardHourly, 6, config);
+      expect(breakdown).toEqual({
+        rateOption: FlexibleRateOption.StandardHourly,
+        hours: 6,
+        subtotalMinor: 1_500_000,
+        quoteRequired: false,
+      });
+    });
+
+    it('prices a sleep in session at its fixed figure and 12 hour length', () => {
+      // The requested 3 hours is ignored; the session is fixed at 12h / 15,000 naira.
+      const breakdown = priceFlexibleBooking(FlexibleRateOption.SleepIn, 3, config);
+      expect(breakdown).toEqual({
+        rateOption: FlexibleRateOption.SleepIn,
+        hours: 12,
+        subtotalMinor: 1_500_000,
+        quoteRequired: false,
+      });
+    });
+
+    it('prices an active overnight session at 30,000 naira for 12 hours', () => {
+      const breakdown = priceFlexibleBooking(FlexibleRateOption.ActiveOvernight, 12, config);
+      expect(breakdown.subtotalMinor).toBe(3_000_000);
+      expect(breakdown.hours).toBe(12);
+      expect(breakdown.quoteRequired).toBe(false);
+    });
+
+    it('flags 24h continuous cover as a quoted "from" figure', () => {
+      const breakdown = priceFlexibleBooking(FlexibleRateOption.Continuous24h, 24, config);
+      expect(breakdown.subtotalMinor).toBe(6_000_000);
+      expect(breakdown.hours).toBe(24);
+      expect(breakdown.quoteRequired).toBe(true);
     });
   });
 
