@@ -115,6 +115,17 @@ export function flexibleBlockExpiry(
   return days === null ? null : new Date(purchasedAt.getTime() + days * DAY_MS);
 }
 
+/** A remaining balance at or below this share of the allocation is "low" (FR-01.05). */
+export const LOW_BALANCE_THRESHOLD_BPS = 2_000;
+
+/** Whether the remaining hours are at or below the low balance threshold of the allocation. */
+export function isLowBalance(remaining: number, allocated: number): boolean {
+  if (allocated <= 0) {
+    return false;
+  }
+  return remaining * 10_000 <= allocated * LOW_BALANCE_THRESHOLD_BPS;
+}
+
 /** Days before a subscription payment is due to remind the family (FR-01.05). */
 export const DUE_REMINDER_OFFSETS_DAYS: readonly number[] = [10, 5, 1];
 

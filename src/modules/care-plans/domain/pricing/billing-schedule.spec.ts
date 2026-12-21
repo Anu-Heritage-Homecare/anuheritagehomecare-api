@@ -4,6 +4,7 @@ import {
   DUE_REMINDER_OFFSETS_DAYS,
   GRACE_DAYS,
   GraceStage,
+  isLowBalance,
   addAnchoredMonths,
   anchoredMonthlyPeriod,
   flexibleBlockExpiry,
@@ -89,6 +90,15 @@ describe('billing schedule (FR-01.05)', () => {
 
     it('dates the expiry of a block from its purchase date', () => {
       expect(iso(flexibleBlockExpiry(utc('2026-01-01'), 15, rules)!)).toBe('2026-01-31');
+    });
+  });
+
+  describe('low balance', () => {
+    it('flags a balance at or below 20 percent of the allocation', () => {
+      expect(isLowBalance(20, 100)).toBe(true);
+      expect(isLowBalance(10, 100)).toBe(true);
+      expect(isLowBalance(21, 100)).toBe(false);
+      expect(isLowBalance(0, 0)).toBe(false);
     });
   });
 

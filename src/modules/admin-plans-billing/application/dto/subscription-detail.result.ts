@@ -31,6 +31,8 @@ export interface FlexibleHoursAllocationResult {
   usedHours: number;
   remainingHours: number;
   percentUsed: number;
+  /** True when the remaining balance is at or below 20 percent of the allocation. */
+  lowBalance: boolean;
   cycleEndsAt: string | null;
 }
 
