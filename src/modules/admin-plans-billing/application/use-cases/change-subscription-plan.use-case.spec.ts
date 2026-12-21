@@ -68,6 +68,31 @@ describe('ChangeSubscriptionPlanUseCase', () => {
     expect(store.saved).toHaveLength(1);
   });
 
+  it('prices Standard and Premium from contracted hours through the engine in Nigeria', async () => {
+    const sub = Subscription.rehydrate('s1', {
+      ownerId: 'o1',
+      careRecipientId: 'r1',
+      planType: CarePlanType.StandardMonthly,
+      startDate: new Date('2026-01-10T00:00:00.000Z'),
+      contractedHours: 40,
+      monthlyPrice: Money.fromMinor(9_600_000, Currency.NigerianNaira),
+      status: SubscriptionStatus.Active,
+      autoRenew: true,
+      createdAt: NOW,
+      updatedAt: NOW,
+    });
+    const store = repo(sub);
+    // The catalog price is deliberately wrong to prove the engine price is used.
+    const useCase = new ChangeSubscriptionPlanUseCase(
+      store,
+      plans(Money.fromMinor(1, Currency.NigerianNaira)),
+      clock,
+    );
+    await useCase.execute({ subscriptionId: 's1', planType: CarePlanType.Premium });
+    // 40h: gross 10,000,000 less 400,000 marginal discount plus 4,000,000 Premium fee.
+    expect(sub.monthlyPrice.amountMinor).toBe(13_600_000);
+  });
+
   it('rejects an unknown subscription', async () => {
     const useCase = new ChangeSubscriptionPlanUseCase(
       repo(null),
