@@ -12,6 +12,7 @@ const PLAN_NAME: Record<CarePlanType, string> = {
   [CarePlanType.StandardMonthly]: 'Standard Care',
   [CarePlanType.Premium]: 'Premium Care',
   [CarePlanType.LiveIn]: 'Live in Care',
+  [CarePlanType.Customized]: 'Customized Care',
 };
 
 /**

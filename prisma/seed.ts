@@ -78,6 +78,16 @@ const CARE_PLANS: PlanSeed[] = [
       { currency: 'NGN', unitAmountMinor: 150_000_000, serviceFeeMinor: 0 },
     ],
   },
+  {
+    // Quoted care: priced after a comprehensive assessment, so it carries no
+    // catalog price (the subscribe flow returns a quote required breakdown).
+    type: 'CUSTOMIZED',
+    name: 'Customized Plan',
+    description: 'Bespoke care, quoted after a comprehensive assessment.',
+    billingModel: 'MONTHLY',
+    allowedHours: [],
+    prices: [],
+  },
 ];
 
 async function seedCarePlans(): Promise<void> {
