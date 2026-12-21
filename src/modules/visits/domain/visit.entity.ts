@@ -22,6 +22,9 @@ interface VisitProps {
   caregiverId: string | null;
   assignedAt: Date | null;
   careRecipientId: string;
+  // The subscription this visit draws its hours from, when it is subscription
+  // care; null for a one off or unlinked visit. Set when the office schedules it.
+  subscriptionId: string | null;
   scheduledDate: Date;
   window: VisitWindow;
   type: VisitType;
@@ -96,6 +99,7 @@ export class Visit extends AggregateRoot<string> {
     id: string;
     caregiverId: string;
     careRecipientId: string;
+    subscriptionId?: string | null;
     scheduledDate: Date;
     window: VisitWindow;
     type: VisitType;
@@ -108,6 +112,7 @@ export class Visit extends AggregateRoot<string> {
       caregiverId: params.caregiverId,
       assignedAt: params.now,
       careRecipientId: params.careRecipientId,
+      subscriptionId: params.subscriptionId ?? null,
       scheduledDate: Visit.assertValidDate(params.scheduledDate),
       window: params.window,
       type: params.type,
@@ -137,6 +142,7 @@ export class Visit extends AggregateRoot<string> {
   public static scheduleUnassigned(params: {
     id: string;
     careRecipientId: string;
+    subscriptionId?: string | null;
     scheduledDate: Date;
     window: VisitWindow;
     type: VisitType;
@@ -150,6 +156,7 @@ export class Visit extends AggregateRoot<string> {
       caregiverId: null,
       assignedAt: null,
       careRecipientId: params.careRecipientId,
+      subscriptionId: params.subscriptionId ?? null,
       scheduledDate: Visit.assertValidDate(params.scheduledDate),
       window: params.window,
       type: params.type,
@@ -574,6 +581,10 @@ export class Visit extends AggregateRoot<string> {
 
   public get careRecipientId(): string {
     return this.props.careRecipientId;
+  }
+
+  public get subscriptionId(): string | null {
+    return this.props.subscriptionId;
   }
 
   public get scheduledDate(): Date {

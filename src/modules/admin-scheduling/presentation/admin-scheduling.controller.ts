@@ -359,6 +359,7 @@ export class AdminSchedulingController {
     return this.scheduleVisit.execute({
       careRecipientId: body.careRecipientId,
       caregiverId: body.caregiverId ?? null,
+      subscriptionId: body.subscriptionId ?? null,
       scheduledDate: new Date(body.scheduledDate),
       startMinute: body.startMinute,
       endMinute: body.endMinute ?? null,

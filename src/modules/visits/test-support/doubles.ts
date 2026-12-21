@@ -99,6 +99,7 @@ export function buildVisit(options: BuildVisitOptions = {}): Visit {
     caregiverId,
     assignedAt: FIXED_NOW,
     careRecipientId,
+    subscriptionId: null,
     scheduledDate,
     window,
     type,

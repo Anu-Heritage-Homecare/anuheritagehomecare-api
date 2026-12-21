@@ -1495,6 +1495,8 @@ model Visit {
   caregiverId         String?     @db.Uuid
   assignedAt          DateTime?
   careRecipientId     String      @db.Uuid
+  // The subscription this visit draws its hours from, when it is subscription care.
+  subscriptionId      String?     @db.Uuid
   scheduledDate       DateTime    @db.Date
   startMinute         Int
   endMinute           Int

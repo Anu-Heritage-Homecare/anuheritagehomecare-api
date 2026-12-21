@@ -101,6 +101,31 @@ describe('ScheduleVisitUseCase', () => {
     expect(created?.isAssigned).toBe(false);
     expect(created?.status).toBe(VisitStatus.Scheduled);
     expect(created?.tasks[0].label).toBe('Give medication');
+    expect(created?.subscriptionId).toBeNull();
+  });
+
+  it('links the visit to a subscription when scheduling subscription care', async () => {
+    const visits = new InMemoryVisitRepository();
+    const result = await new ScheduleVisitUseCase(
+      visits,
+      recipientRepo(true),
+      userRepo(UserType.Caregiver),
+      settingsRepo(),
+      sequentialIds('visit'),
+      clock,
+    ).execute({
+      careRecipientId: 'recipient-1',
+      caregiverId: null,
+      subscriptionId: 'sub-1',
+      scheduledDate: new Date(Date.UTC(2026, 6, 25)),
+      startMinute: 540,
+      endMinute: 600,
+      visitType: VisitType.Medication,
+      priority: undefined,
+      tasks: [],
+      specialInstructions: [],
+    });
+    expect(visits.store.get(result.id)?.subscriptionId).toBe('sub-1');
   });
 
   it('rejects a visit for an unknown recipient', async () => {
