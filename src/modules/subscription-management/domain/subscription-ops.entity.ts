@@ -28,6 +28,7 @@ interface SubscriptionOpsProps {
   activatedAt: Date | null;
   flexAllocatedTenths: number | null;
   flexConsumedTenths: number | null;
+  flexRolledTenths: number | null;
   flexCycleEndsAt: Date | null;
   createdAt: Date;
   updatedAt: Date;
@@ -79,6 +80,7 @@ export class SubscriptionOps extends AggregateRoot<string> {
         activatedAt: params.activatedAt ?? null,
         flexAllocatedTenths: null,
         flexConsumedTenths: null,
+        flexRolledTenths: null,
         flexCycleEndsAt: null,
         createdAt: params.now,
         updatedAt: params.now,
@@ -168,6 +170,43 @@ export class SubscriptionOps extends AggregateRoot<string> {
     this.record(SubscriptionOpsEventType.RenewalCompleted, detail, { now, actorLabel });
   }
 
+  /**
+   * Renew the flexible hours cycle, applying the rollover rule (FR-01.05). The new
+   * cycle is allocated the fresh contracted hours plus the capped rollover of the
+   * prior cycle's unused FRESH hours; `rolloverRateBps` is the plan's entitlement
+   * (a share of contracted hours). Rolled hours are treated as consumed oldest
+   * first, so any that survive a cycle cannot roll a second time (no repeated
+   * rollover). Consumed resets to zero.
+   */
+  public renewCycle(
+    freshContractedTenths: number,
+    rolloverRateBps: number,
+    detail: string,
+    actorLabel: string | null,
+    now: Date,
+  ): void {
+    assertTenths(freshContractedTenths);
+    if (!Number.isInteger(rolloverRateBps) || rolloverRateBps < 0) {
+      throw new ValidationException('The rollover rate must be a non negative amount');
+    }
+    const prevAllocated = this.props.flexAllocatedTenths ?? 0;
+    const prevConsumed = this.props.flexConsumedTenths ?? 0;
+    const prevRolled = this.props.flexRolledTenths ?? 0;
+    const survivingRolled = Math.max(0, prevRolled - prevConsumed);
+    const remaining = Math.max(0, prevAllocated - prevConsumed);
+    const freshUnused = Math.max(0, remaining - survivingRolled);
+    const entitlement = Math.floor((freshContractedTenths * rolloverRateBps) / 10_000);
+    const rollover = Math.min(entitlement, freshUnused);
+    this.props.flexAllocatedTenths = freshContractedTenths + rollover;
+    this.props.flexRolledTenths = rollover;
+    this.props.flexConsumedTenths = 0;
+    this.record(SubscriptionOpsEventType.RenewalCompleted, detail, {
+      now,
+      actorLabel,
+      hoursDeltaTenths: rollover > 0 ? rollover : undefined,
+    });
+  }
+
   /** Mirror a lifecycle action from the subscription into the operational log. */
   public logLifecycle(
     type: SubscriptionOpsEventType,
@@ -255,6 +294,10 @@ export class SubscriptionOps extends AggregateRoot<string> {
 
   public get flexConsumedTenths(): number | null {
     return this.props.flexConsumedTenths;
+  }
+
+  public get flexRolledTenths(): number | null {
+    return this.props.flexRolledTenths;
   }
 
   public get flexRemainingTenths(): number | null {

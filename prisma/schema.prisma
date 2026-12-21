@@ -2530,6 +2530,7 @@ model SubscriptionOps {
   activatedAt         DateTime? @db.Date
   flexAllocatedTenths Int?
   flexConsumedTenths  Int?
+  flexRolledTenths    Int?
   flexCycleEndsAt     DateTime? @db.Date
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt
