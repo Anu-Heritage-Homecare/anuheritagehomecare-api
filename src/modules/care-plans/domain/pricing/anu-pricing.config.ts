@@ -1,5 +1,6 @@
 import { Currency } from '@shared/domain/currency.enum';
 import { CarePlanType } from '../care-plan-type.enum';
+import { AssessmentConfig } from './assessment-policy';
 import { BillingRules } from './billing-schedule';
 import { CancellationConfig } from './cancellation-policy';
 import { HourlyPricingConfig } from './pricing-policy';
@@ -84,4 +85,17 @@ export const ANU_BILLING_RULES: BillingRules = {
 export const ANU_CANCELLATION: CancellationConfig = {
   adminFeeBps: 500,
   adminFeeCapMinor: 1_000_000,
+};
+
+/**
+ * The provisional comprehensive assessment fee (FR-01.04): 15,000 naira (in kobo)
+ * prepaid, credited in full toward the first eligible subscription that starts
+ * within 30 days. Nigeria figures; the United States has no figure yet.
+ *
+ * shortcut: provisional figure in code; move to effective dated database
+ * configuration before launch, as with the pricing figures above.
+ */
+export const ANU_ASSESSMENT: AssessmentConfig = {
+  feeMinor: 1_500_000,
+  creditWindowDays: 30,
 };
