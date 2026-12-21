@@ -1,6 +1,7 @@
 import { Currency } from '@shared/domain/currency.enum';
 import { CarePlanType } from '../care-plan-type.enum';
 import { BillingRules } from './billing-schedule';
+import { CancellationConfig } from './cancellation-policy';
 import { HourlyPricingConfig } from './pricing-policy';
 
 /**
@@ -70,4 +71,17 @@ export const ANU_BILLING_RULES: BillingRules = {
     { minHours: 80, maxHours: 119, days: 180 },
     { minHours: 120, maxHours: null, days: 365 },
   ],
+};
+
+/**
+ * The provisional refund administration fee (FR-01.07): a voluntary 5 percent of
+ * the net refund, capped at 10,000 naira (in kobo). Nigeria figures; the United
+ * States has no figure yet.
+ *
+ * shortcut: provisional figure in code; move to effective dated database
+ * configuration before launch, as with the pricing figures above.
+ */
+export const ANU_CANCELLATION: CancellationConfig = {
+  adminFeeBps: 500,
+  adminFeeCapMinor: 1_000_000,
 };

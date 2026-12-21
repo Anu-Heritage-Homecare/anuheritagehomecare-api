@@ -2,10 +2,14 @@ import { ANU_BILLING_RULES } from './anu-pricing.config';
 import {
   BLOCK_EXPIRY_REMINDER_OFFSETS_DAYS,
   DUE_REMINDER_OFFSETS_DAYS,
+  GRACE_DAYS,
+  GraceStage,
   addAnchoredMonths,
   anchoredMonthlyPeriod,
   flexibleBlockExpiry,
   flexibleBlockValidityDays,
+  graceEscalationStage,
+  graceExpiry,
   nextAnchoredMonthly,
   reminderDatesBefore,
   rolloverHours,
@@ -97,6 +101,29 @@ describe('billing schedule (FR-01.05)', () => {
     it('computes the reminder dates before a due date, earliest first', () => {
       const dates = reminderDatesBefore(utc('2026-02-10'), DUE_REMINDER_OFFSETS_DAYS).map(iso);
       expect(dates).toEqual(['2026-01-31', '2026-02-05', '2026-02-09']);
+    });
+  });
+
+  describe('overdue grace escalation (FR-01.07)', () => {
+    const due = utc('2026-02-10');
+
+    it('is not overdue on or before the due date', () => {
+      expect(graceEscalationStage(due, utc('2026-02-09'))).toBe(GraceStage.None);
+      expect(graceEscalationStage(due, utc('2026-02-10'))).toBe(GraceStage.None);
+    });
+
+    it('walks the day 1, 2, 3 escalation ladder', () => {
+      expect(graceEscalationStage(due, utc('2026-02-11'))).toBe(GraceStage.Day1ManagementAlert);
+      expect(graceEscalationStage(due, utc('2026-02-12'))).toBe(
+        GraceStage.Day2CoordinatorEscalation,
+      );
+      expect(graceEscalationStage(due, utc('2026-02-13'))).toBe(GraceStage.Day3Review);
+    });
+
+    it('expires past the three day grace window', () => {
+      expect(graceEscalationStage(due, utc('2026-02-14'))).toBe(GraceStage.Expired);
+      expect(GRACE_DAYS).toBe(3);
+      expect(iso(graceExpiry(due))).toBe('2026-02-13');
     });
   });
 });

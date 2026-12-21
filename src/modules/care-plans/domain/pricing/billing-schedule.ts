@@ -127,3 +127,45 @@ export function reminderDatesBefore(due: Date, offsetsDays: readonly number[]): 
     .sort((a, b) => b - a)
     .map((days) => new Date(due.getTime() - days * DAY_MS));
 }
+
+/** Management approved grace an existing customer may receive past a due date (FR-01.07). */
+export const GRACE_DAYS = 3;
+
+/** The overdue escalation stage of a subscription payment (FR-01.07). */
+export enum GraceStage {
+  /** Not yet overdue. */
+  None = 'NONE',
+  /** Day 1 past due: management alert. */
+  Day1ManagementAlert = 'DAY_1_MANAGEMENT_ALERT',
+  /** Day 2 past due: coordinator escalation. */
+  Day2CoordinatorEscalation = 'DAY_2_COORDINATOR_ESCALATION',
+  /** Day 3 past due: review. */
+  Day3Review = 'DAY_3_REVIEW',
+  /** Past the grace window: restrict new routine bookings. */
+  Expired = 'EXPIRED',
+}
+
+/** The last day of the grace window: the due date plus the grace days. */
+export function graceExpiry(dueDate: Date): Date {
+  return new Date(dueDate.getTime() + GRACE_DAYS * DAY_MS);
+}
+
+/** The overdue escalation stage at `now` for a payment due on `dueDate` (FR-01.07). */
+export function graceEscalationStage(dueDate: Date, now: Date): GraceStage {
+  const dayStart = (d: Date): number =>
+    Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  const daysOverdue = Math.floor((dayStart(now) - dayStart(dueDate)) / DAY_MS);
+  if (daysOverdue <= 0) {
+    return GraceStage.None;
+  }
+  if (daysOverdue === 1) {
+    return GraceStage.Day1ManagementAlert;
+  }
+  if (daysOverdue === 2) {
+    return GraceStage.Day2CoordinatorEscalation;
+  }
+  if (daysOverdue === 3) {
+    return GraceStage.Day3Review;
+  }
+  return GraceStage.Expired;
+}
