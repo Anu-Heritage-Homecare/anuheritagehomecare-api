@@ -49,6 +49,20 @@ describe('SubscriptionOps', () => {
     expect(record.timeline.at(-1)?.type).toBe(SubscriptionOpsEventType.RenewalCompleted);
   });
 
+  it('consumes delivered hours from the cycle balance', () => {
+    const record = ops();
+    record.setFlexibleHours(400, 285, CYCLE_END, 'admin-1', T0);
+    record.consumeHours(15, T1); // 1.5h delivered
+    expect(record.flexConsumedTenths).toBe(300);
+    expect(record.flexRemainingTenths).toBe(100);
+  });
+
+  it('does not meter a subscription with no hours allocation', () => {
+    const record = ops();
+    record.consumeHours(15, T1);
+    expect(record.flexConsumedTenths).toBeNull();
+  });
+
   it('renews with the capped rollover of unused hours', () => {
     const record = ops();
     // 40h allocated, 28.5h consumed: 11.5h unused. Premium (40 percent) entitles

@@ -149,6 +149,26 @@ export class SubscriptionOps extends AggregateRoot<string> {
     });
   }
 
+  /**
+   * Consume delivered hours from the current cycle (FR-01.05 metering): a completed
+   * visit draws down the balance. A no op when the subscription is not metered by
+   * an hours allocation.
+   */
+  public consumeHours(deltaTenths: number, now: Date): void {
+    if (!Number.isInteger(deltaTenths) || deltaTenths <= 0) {
+      throw new ValidationException('Consumed hours must be a positive amount');
+    }
+    if (this.props.flexAllocatedTenths === null) {
+      return;
+    }
+    this.props.flexConsumedTenths = (this.props.flexConsumedTenths ?? 0) + deltaTenths;
+    this.record(
+      SubscriptionOpsEventType.HoursAdjusted,
+      `${tenthsLabel(deltaTenths)} hours delivered`,
+      { now, actorLabel: 'System', hoursDeltaTenths: -deltaTenths },
+    );
+  }
+
   /** Set the consumed hours for the current cycle (a correction). */
   public adjustConsumed(consumedTenths: number, adminId: string, now: Date): void {
     assertTenths(consumedTenths);

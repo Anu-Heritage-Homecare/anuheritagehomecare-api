@@ -36,6 +36,7 @@ interface BuildVisitOptions {
   id?: string;
   caregiverId?: string;
   careRecipientId?: string;
+  subscriptionId?: string | null;
   date?: string;
   startMinute?: number;
   endMinute?: number;
@@ -99,7 +100,7 @@ export function buildVisit(options: BuildVisitOptions = {}): Visit {
     caregiverId,
     assignedAt: FIXED_NOW,
     careRecipientId,
-    subscriptionId: null,
+    subscriptionId: options.subscriptionId ?? null,
     scheduledDate,
     window,
     type,
