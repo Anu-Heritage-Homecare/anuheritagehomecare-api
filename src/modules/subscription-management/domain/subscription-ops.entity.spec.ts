@@ -49,6 +49,15 @@ describe('SubscriptionOps', () => {
     expect(record.timeline.at(-1)?.type).toBe(SubscriptionOpsEventType.RenewalCompleted);
   });
 
+  it('opens the hours cycle from a contracted allocation', () => {
+    const record = ops();
+    record.openCycle(400, CYCLE_END, T0);
+    expect(record.flexAllocatedTenths).toBe(400);
+    expect(record.flexConsumedTenths).toBe(0);
+    expect(record.flexRemainingTenths).toBe(400);
+    expect(record.flexCycleEndsAt).toEqual(CYCLE_END);
+  });
+
   it('consumes delivered hours from the cycle balance', () => {
     const record = ops();
     record.setFlexibleHours(400, 285, CYCLE_END, 'admin-1', T0);

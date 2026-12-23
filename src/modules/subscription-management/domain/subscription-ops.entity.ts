@@ -136,6 +136,22 @@ export class SubscriptionOps extends AggregateRoot<string> {
     });
   }
 
+  /**
+   * Open the flexible hours cycle from the contracted allocation when a
+   * subscription first activates (FR-01.05), with a fresh balance and no rollover.
+   */
+  public openCycle(allocatedTenths: number, cycleEndsAt: Date, now: Date): void {
+    assertTenths(allocatedTenths);
+    this.props.flexAllocatedTenths = allocatedTenths;
+    this.props.flexConsumedTenths = 0;
+    this.props.flexRolledTenths = 0;
+    this.props.flexCycleEndsAt = cycleEndsAt;
+    this.record(SubscriptionOpsEventType.HoursAdjusted, 'Hours cycle opened', {
+      now,
+      actorLabel: 'System',
+    });
+  }
+
   /** Top up the allocation by a positive number of hours (tenths). */
   public addHours(deltaTenths: number, adminId: string, now: Date): void {
     if (!Number.isInteger(deltaTenths) || deltaTenths <= 0) {
