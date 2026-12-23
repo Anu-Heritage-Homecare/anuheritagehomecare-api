@@ -114,6 +114,7 @@ export class BookingsPayableService implements PayableService {
     if (firstActivation) {
       await this.visitScheduler.scheduleForSubscription({
         careRecipientId: subscription.careRecipientId,
+        subscriptionId: subscription.id,
         startDate: subscription.startDate,
       });
     }

@@ -7,6 +7,7 @@ export interface OneOffVisitDetails {
 
 export interface SubscriptionVisitDetails {
   careRecipientId: string;
+  subscriptionId: string;
   startDate: Date;
 }
 

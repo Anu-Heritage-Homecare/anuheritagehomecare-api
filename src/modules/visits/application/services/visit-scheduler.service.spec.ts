@@ -114,13 +114,19 @@ describe('VisitSchedulerService', () => {
         sequentialIds(),
       );
 
-      await service.scheduleForSubscription({ careRecipientId: 'care-1', startDate: MONDAY_START });
+      await service.scheduleForSubscription({
+        careRecipientId: 'care-1',
+        subscriptionId: 'sub-1',
+        startDate: MONDAY_START,
+      });
 
       // 28 day horizon from a Monday: 4 each of Mon, Wed, Fri.
       expect(visits.saved).toHaveLength(12);
       const weekdays = new Set(visits.saved.map((v) => v.scheduledDate.getUTCDay()));
       expect([...weekdays].sort()).toEqual([1, 3, 5]);
       expect(visits.saved.every((v) => v.caregiverId === null)).toBe(true);
+      // Every generated visit is linked to the subscription for hours metering.
+      expect(visits.saved.every((v) => v.subscriptionId === 'sub-1')).toBe(true);
       expect(visits.saved[0].window.startMinute).toBe(540);
       expect(visits.saved[0].window.endMinute).toBe(780);
     });
@@ -134,7 +140,11 @@ describe('VisitSchedulerService', () => {
         sequentialIds(),
       );
 
-      await service.scheduleForSubscription({ careRecipientId: 'care-1', startDate: MONDAY_START });
+      await service.scheduleForSubscription({
+        careRecipientId: 'care-1',
+        subscriptionId: 'sub-1',
+        startDate: MONDAY_START,
+      });
 
       expect(visits.saved).toHaveLength(28);
     });
@@ -148,7 +158,11 @@ describe('VisitSchedulerService', () => {
         sequentialIds(),
       );
 
-      await service.scheduleForSubscription({ careRecipientId: 'care-1', startDate: MONDAY_START });
+      await service.scheduleForSubscription({
+        careRecipientId: 'care-1',
+        subscriptionId: 'sub-1',
+        startDate: MONDAY_START,
+      });
 
       expect(visits.saved).toHaveLength(0);
     });
