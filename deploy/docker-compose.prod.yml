@@ -1,22 +1,54 @@
 # Production stack for the Contabo VPS.
 #
-# The database is the managed CloudClusters PostgreSQL (external), so there is no
-# database container here; the app connects out via DATABASE_URL in .env.
+# The database is a co-located PostgreSQL container on the same host, reachable by
+# the app over the private compose network as `db:5432`. It publishes NO host port,
+# so it is never exposed to the host loopback or the public internet; take backups
+# with `docker compose exec db pg_dump` (see the deploy notes).
 #
 # TLS and the public domain are handled on the HOST by nginx + certbot (Let's
 # Encrypt), which reverse proxies to this container. The API is therefore published
 # only on the loopback interface (127.0.0.1:3000) so it is reachable by the host's
 # nginx but never exposed directly to the public internet.
 #
-# The deploy pipeline sets API_IMAGE to the exact image tag before running
-# `docker compose -f docker-compose.prod.yml up -d`.
+# The deploy pipeline sets API_IMAGE to the exact image tag, then runs the one-shot
+# `migrate` service (applies migrations once the db is healthy) before bringing the
+# api up with `docker compose -f docker-compose.prod.yml up -d`.
 services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - anu_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # One-shot: apply pending migrations, then exit. Run with
+  # `docker compose -f docker-compose.prod.yml run --rm migrate` before `up -d`.
+  migrate:
+    image: ${API_IMAGE:-ghcr.io/anu-heritage-homecare/anuheritagehomecare-api:latest}
+    env_file: .env
+    entrypoint: ['npx', 'prisma', 'migrate', 'deploy']
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: 'no'
+
   api:
     image: ${API_IMAGE:-ghcr.io/anu-heritage-homecare/anuheritagehomecare-api:latest}
     restart: unless-stopped
     env_file: .env
     environment:
       NODE_ENV: production
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - '127.0.0.1:3000:3000'
     healthcheck:
@@ -29,3 +61,6 @@ services:
       timeout: 5s
       retries: 5
       start_period: 25s
+
+volumes:
+  anu_pgdata:
