@@ -94,7 +94,9 @@ export class VisitSchedulerService implements VisitScheduler {
       return;
     }
     if (recurrence.kind === 'once') {
-      await this.visits.save(this.unassignedVisit(details.careRecipientId, start, window));
+      await this.visits.save(
+        this.unassignedVisit(details.careRecipientId, start, window, details.subscriptionId),
+      );
       return;
     }
 
@@ -105,7 +107,9 @@ export class VisitSchedulerService implements VisitScheduler {
       if (include) {
         // shortcut: sequential saves (at most 28 on a one time activation); use a
         // batch insert if the horizon grows large.
-        await this.visits.save(this.unassignedVisit(details.careRecipientId, date, window));
+        await this.visits.save(
+          this.unassignedVisit(details.careRecipientId, date, window, details.subscriptionId),
+        );
       }
     }
   }
@@ -133,10 +137,16 @@ export class VisitSchedulerService implements VisitScheduler {
     return VisitWindow.create(startMinute, end);
   }
 
-  private unassignedVisit(careRecipientId: string, date: Date, window: VisitWindow): Visit {
+  private unassignedVisit(
+    careRecipientId: string,
+    date: Date,
+    window: VisitWindow,
+    subscriptionId: string | null = null,
+  ): Visit {
     return Visit.scheduleUnassigned({
       id: this.ids.generate(),
       careRecipientId,
+      subscriptionId,
       scheduledDate: date,
       window,
       type: VisitType.PersonalCare,

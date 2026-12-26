@@ -17,6 +17,10 @@ import {
 } from '@modules/visits/application/ports/visit-scheduler.port';
 import { PayableType } from '../../domain/payable-type.enum';
 import { PayableService, PayableSummary } from '../../application/ports/payable-service.port';
+import {
+  SUBSCRIPTION_HOURS_INITIALIZER,
+  SubscriptionHoursInitializer,
+} from '../../application/ports/subscription-hours-initializer.port';
 
 /**
  * Adapter that satisfies the payments PayableService port by delegating to the
@@ -30,6 +34,8 @@ export class BookingsPayableService implements PayableService {
     @Inject(SUBSCRIPTION_REPOSITORY) private readonly subscriptions: SubscriptionRepository,
     @Inject(CARE_PLAN_REPOSITORY) private readonly plans: CarePlanRepository,
     @Inject(VISIT_SCHEDULER) private readonly visitScheduler: VisitScheduler,
+    @Inject(SUBSCRIPTION_HOURS_INITIALIZER)
+    private readonly hoursInitializer: SubscriptionHoursInitializer,
     @Inject(CLOCK) private readonly clock: Clock,
   ) {}
 
@@ -109,11 +115,19 @@ export class BookingsPayableService implements PayableService {
       return;
     }
     const firstActivation = subscription.status === SubscriptionStatus.PendingPayment;
-    subscription.activate(this.clock.now());
+    const now = this.clock.now();
+    subscription.activate(now);
     await this.subscriptions.save(subscription);
     if (firstActivation) {
+      await this.hoursInitializer.openCycle(
+        subscription.id,
+        subscription.contractedHours,
+        subscription.startDate,
+        now,
+      );
       await this.visitScheduler.scheduleForSubscription({
         careRecipientId: subscription.careRecipientId,
+        subscriptionId: subscription.id,
         startDate: subscription.startDate,
       });
     }

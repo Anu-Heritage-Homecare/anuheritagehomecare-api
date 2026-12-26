@@ -2,8 +2,10 @@ import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
 import { CareRecipientsModule } from '@modules/care-recipients/care-recipients.module';
 import { IdentityModule } from '@modules/identity/identity.module';
+import { SubscriptionManagementModule } from '@modules/subscription-management/subscription-management.module';
 import { CARE_RECIPIENT_DIRECTORY } from './application/ports/care-recipient-directory.port';
 import { OWNER_CONTACT_DIRECTORY } from './application/ports/owner-contact-directory.port';
+import { SUBSCRIPTION_HOURS_LEDGER } from './application/ports/subscription-hours-ledger.port';
 import { VISIT_SCHEDULER } from './application/ports/visit-scheduler.port';
 import { VisitSchedulerService } from './application/services/visit-scheduler.service';
 import { CancelSosUseCase } from './application/use-cases/cancel-sos.use-case';
@@ -27,6 +29,7 @@ import { SOS_ALERT_REPOSITORY } from './domain/sos-alert.repository';
 import { VISIT_REPOSITORY } from './domain/visit.repository';
 import { IdentityOwnerContactDirectory } from './infrastructure/access/identity-owner-contact-directory';
 import { PrismaCareRecipientDirectory } from './infrastructure/access/prisma-care-recipient-directory';
+import { SubscriptionOpsHoursLedger } from './infrastructure/access/subscription-ops-hours-ledger';
 import { SosAlertPrismaRepository } from './infrastructure/persistence/sos-alert-prisma.repository';
 import { VisitPrismaRepository } from './infrastructure/persistence/visit-prisma.repository';
 import { CaregiverScheduleController } from './presentation/caregiver-schedule.controller';
@@ -41,7 +44,7 @@ import { CaregiverVisitCareController } from './presentation/caregiver-visit-car
  * to the care recipients and identity contexts through their exported tokens.
  */
 @Module({
-  imports: [PassportModule, CareRecipientsModule, IdentityModule],
+  imports: [PassportModule, CareRecipientsModule, IdentityModule, SubscriptionManagementModule],
   controllers: [
     CaregiverScheduleController,
     CaregiverVisitAttendanceController,
@@ -70,6 +73,7 @@ import { CaregiverVisitCareController } from './presentation/caregiver-visit-car
     { provide: SOS_ALERT_REPOSITORY, useClass: SosAlertPrismaRepository },
     { provide: CARE_RECIPIENT_DIRECTORY, useClass: PrismaCareRecipientDirectory },
     { provide: OWNER_CONTACT_DIRECTORY, useClass: IdentityOwnerContactDirectory },
+    { provide: SUBSCRIPTION_HOURS_LEDGER, useClass: SubscriptionOpsHoursLedger },
     { provide: VISIT_SCHEDULER, useClass: VisitSchedulerService },
   ],
   // Exported so the earnings context can read a caregiver's visits through the

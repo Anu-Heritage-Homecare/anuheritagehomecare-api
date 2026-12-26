@@ -18,6 +18,7 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { currencyForCountryCode } from '@shared/domain/currency.enum';
+import { FlexibleRateOption } from '@modules/care-plans/domain/pricing/pricing-policy';
 import { AuthenticatedPrincipal } from '@shared/presentation/authenticated-principal';
 import { CurrentUser } from '@shared/presentation/current-user.decorator';
 import { JwtAuthGuard } from '@shared/presentation/jwt-auth.guard';
@@ -69,6 +70,7 @@ export class BookingsController {
     const result = await this.quoteBooking.execute({
       currency: currencyForCountryCode(principal.country),
       planType: query.planType,
+      rateOption: query.rateOption ?? FlexibleRateOption.StandardHourly,
       hours: query.hours,
     });
     return BookingQuoteResponseDto.fromResult(result);
@@ -86,6 +88,7 @@ export class BookingsController {
       ownerId: principal.userId,
       currency: currencyForCountryCode(principal.country),
       planType: body.planType,
+      rateOption: body.rateOption ?? FlexibleRateOption.StandardHourly,
       careRecipientId: body.careRecipientId,
       hours: body.hours,
       serviceDate: body.serviceDate,

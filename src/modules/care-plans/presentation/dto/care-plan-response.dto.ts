@@ -37,6 +37,9 @@ export class CarePlanResponseDto {
   @ApiProperty({ isArray: true, type: Number, description: 'Bookable hour options (hourly plans)' })
   allowedHours!: number[];
 
+  @ApiProperty({ isArray: true, type: String, description: 'What the package includes' })
+  inclusions!: string[];
+
   @ApiPropertyOptional({ type: CarePlanPriceDto, nullable: true })
   price!: CarePlanPriceDto | null;
 
@@ -48,6 +51,7 @@ export class CarePlanResponseDto {
     dto.description = result.description;
     dto.billingModel = result.billingModel;
     dto.allowedHours = result.allowedHours;
+    dto.inclusions = result.inclusions;
     dto.price = result.price;
     return dto;
   }

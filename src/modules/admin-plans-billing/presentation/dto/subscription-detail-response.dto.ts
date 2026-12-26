@@ -26,6 +26,8 @@ class FlexibleHoursAllocationDto implements FlexibleHoursAllocationResult {
   @ApiProperty() usedHours!: number;
   @ApiProperty() remainingHours!: number;
   @ApiProperty() percentUsed!: number;
+  @ApiProperty({ description: 'Remaining balance is at or below 20 percent of the allocation' })
+  lowBalance!: boolean;
   @ApiProperty({ nullable: true, type: String }) cycleEndsAt!: string | null;
 }
 

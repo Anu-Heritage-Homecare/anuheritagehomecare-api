@@ -45,6 +45,7 @@ export class CarePlanMapper {
     STANDARD_MONTHLY: CarePlanType.StandardMonthly,
     PREMIUM: CarePlanType.Premium,
     LIVE_IN: CarePlanType.LiveIn,
+    CUSTOMIZED: CarePlanType.Customized,
   };
 
   private static readonly TO_PERSISTENCE_TYPE: Record<CarePlanType, PrismaCarePlanType> = {
@@ -52,6 +53,7 @@ export class CarePlanMapper {
     [CarePlanType.StandardMonthly]: 'STANDARD_MONTHLY',
     [CarePlanType.Premium]: 'PREMIUM',
     [CarePlanType.LiveIn]: 'LIVE_IN',
+    [CarePlanType.Customized]: 'CUSTOMIZED',
   };
 
   private static readonly TO_DOMAIN_BILLING: Record<PrismaBillingModel, BillingModel> = {

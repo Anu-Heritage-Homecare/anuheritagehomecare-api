@@ -1,6 +1,16 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsDateString, IsEnum, IsInt, IsUUID, Matches, Max, Min } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  IsDateString,
+  IsEnum,
+  IsInt,
+  IsOptional,
+  IsUUID,
+  Matches,
+  Max,
+  Min,
+} from 'class-validator';
 import { CarePlanType } from '@modules/care-plans/domain/care-plan-type.enum';
+import { FlexibleRateOption } from '@modules/care-plans/domain/pricing/pricing-policy';
 
 /** Request contract to create a Flexible hourly booking. */
 export class CreateBookingRequestDto {
@@ -11,6 +21,16 @@ export class CreateBookingRequestDto {
   })
   @IsEnum(CarePlanType)
   planType!: CarePlanType;
+
+  @ApiPropertyOptional({
+    enum: FlexibleRateOption,
+    enumName: 'FlexibleRateOption',
+    default: FlexibleRateOption.StandardHourly,
+    description: 'The rate option; the session options ignore hours and use their fixed length',
+  })
+  @IsOptional()
+  @IsEnum(FlexibleRateOption)
+  rateOption?: FlexibleRateOption;
 
   @ApiProperty({ format: 'uuid', description: 'The care recipient to book care for' })
   @IsUUID('4')

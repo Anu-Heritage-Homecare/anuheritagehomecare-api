@@ -3,6 +3,7 @@ import {
   SUBSCRIPTION_REPOSITORY,
   SubscriptionRepository,
 } from '@modules/bookings/domain/subscription.repository';
+import { ANU_BILLING_RULES } from '@modules/care-plans/domain/pricing/anu-pricing.config';
 import { SubscriptionOpsEventType } from '@modules/subscription-management/domain/subscription-ops-event-type.enum';
 import {
   SUBSCRIPTION_OPS_REPOSITORY,
@@ -54,7 +55,19 @@ export class SubscriptionLifecycleActionUseCase {
     );
 
     if (command.action === 'FORCE_RENEW') {
-      overlay.recordRenewal('Manual force renewal completed.', 'Admin', now);
+      const subscription = await this.subscriptions.findById(command.subscriptionId);
+      if (subscription === null) {
+        throw new NotFoundDomainException('Subscription not found');
+      }
+      const detail = 'Manual force renewal completed.';
+      // Renew with the rollover rule when the plan is priced by contracted hours;
+      // otherwise fall back to the plain cycle reset.
+      if (subscription.contractedHours !== null) {
+        const rateBps = ANU_BILLING_RULES.rolloverBps[subscription.planType] ?? 0;
+        overlay.renewCycle(subscription.contractedHours * 10, rateBps, detail, 'Admin', now);
+      } else {
+        overlay.recordRenewal(detail, 'Admin', now);
+      }
       await this.overlays.save(overlay);
       return;
     }

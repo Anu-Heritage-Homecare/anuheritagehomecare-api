@@ -10,6 +10,8 @@ interface SubscriptionProps {
   careRecipientId: string;
   planType: CarePlanType;
   startDate: Date;
+  /** Contracted care hours the monthly price was computed from; null for quoted plans. */
+  contractedHours: number | null;
   monthlyPrice: Money;
   status: SubscriptionStatus;
   autoRenew: boolean;
@@ -36,6 +38,7 @@ export class Subscription extends AggregateRoot<string> {
     careRecipientId: string;
     planType: CarePlanType;
     startDate: Date;
+    contractedHours?: number | null;
     monthlyPrice: Money;
     now: Date;
   }): Subscription {
@@ -47,6 +50,7 @@ export class Subscription extends AggregateRoot<string> {
       careRecipientId: params.careRecipientId,
       planType: params.planType,
       startDate: params.startDate,
+      contractedHours: params.contractedHours ?? null,
       monthlyPrice: params.monthlyPrice,
       status: SubscriptionStatus.PendingPayment,
       autoRenew: true,
@@ -140,6 +144,10 @@ export class Subscription extends AggregateRoot<string> {
 
   public get startDate(): Date {
     return this.props.startDate;
+  }
+
+  public get contractedHours(): number | null {
+    return this.props.contractedHours;
   }
 
   public get monthlyPrice(): Money {

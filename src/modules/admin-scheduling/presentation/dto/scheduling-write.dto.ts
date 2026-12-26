@@ -48,6 +48,10 @@ export class ScheduleVisitDto {
   @IsOptional()
   @IsUUID()
   caregiverId?: string;
+  @ApiPropertyOptional({ description: 'The subscription this visit draws its hours from' })
+  @IsOptional()
+  @IsUUID()
+  subscriptionId?: string;
   @ApiProperty({ type: String, format: 'date' }) @IsISO8601() scheduledDate!: string;
   @ApiProperty({ minimum: 0, maximum: 1440 }) @IsInt() @Min(0) @Max(1440) startMinute!: number;
   @ApiPropertyOptional({

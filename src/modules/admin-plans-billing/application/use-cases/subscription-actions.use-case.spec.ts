@@ -85,6 +85,33 @@ describe('SubscriptionLifecycleActionUseCase', () => {
     ).toBe(true);
   });
 
+  it('force renews with the capped rollover when the plan is priced by hours', async () => {
+    const sub = Subscription.create({
+      id: 'sub-1',
+      ownerId: 'o1',
+      careRecipientId: 'r1',
+      planType: CarePlanType.Premium,
+      startDate: new Date('2026-03-15T00:00:00.000Z'),
+      contractedHours: 40,
+      monthlyPrice: Money.fromMinor(185_000, Currency.NigerianNaira),
+      now: NOW,
+    });
+    sub.activate(NOW);
+    const overlay = SubscriptionOps.create({ id: 'ops-1', subscriptionId: 'sub-1', now: NOW });
+    overlay.setFlexibleHours(400, 285, new Date('2026-10-15T00:00:00.000Z'), 'admin-1', NOW);
+    const overlays = opsRepo(overlay);
+
+    await new SubscriptionLifecycleActionUseCase(subRepo(sub), overlays, ids, clock).execute({
+      subscriptionId: 'sub-1',
+      adminId: 'admin-1',
+      action: 'FORCE_RENEW',
+    });
+
+    // 40h fresh plus the 11.5h unused rolled (within the Premium 16h entitlement).
+    expect(overlays.saved[0].flexAllocatedTenths).toBe(515);
+    expect(overlays.saved[0].flexRolledTenths).toBe(115);
+  });
+
   it('disables auto renew on the subscription', async () => {
     const sub = subscription();
     await new SubscriptionLifecycleActionUseCase(subRepo(sub), opsRepo(null), ids, clock).execute({

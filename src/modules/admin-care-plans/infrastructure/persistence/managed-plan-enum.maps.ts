@@ -17,6 +17,7 @@ export const TO_DOMAIN_PLAN_TYPE: Record<PrismaCarePlanType, CarePlanType> = {
   STANDARD_MONTHLY: CarePlanType.StandardMonthly,
   PREMIUM: CarePlanType.Premium,
   LIVE_IN: CarePlanType.LiveIn,
+  CUSTOMIZED: CarePlanType.Customized,
 };
 
 export const TO_PERSISTENCE_PLAN_TYPE: Record<CarePlanType, PrismaCarePlanType> = {
@@ -24,6 +25,7 @@ export const TO_PERSISTENCE_PLAN_TYPE: Record<CarePlanType, PrismaCarePlanType> 
   [CarePlanType.StandardMonthly]: 'STANDARD_MONTHLY',
   [CarePlanType.Premium]: 'PREMIUM',
   [CarePlanType.LiveIn]: 'LIVE_IN',
+  [CarePlanType.Customized]: 'CUSTOMIZED',
 };
 
 export const TO_DOMAIN_BILLING_MODEL: Record<PrismaBillingModel, BillingModel> = {

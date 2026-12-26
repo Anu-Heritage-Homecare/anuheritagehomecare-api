@@ -58,6 +58,7 @@ export interface VisitTaskInput {
 export interface ScheduleVisitCommand {
   careRecipientId: string;
   caregiverId: string | null;
+  subscriptionId?: string | null;
   scheduledDate: Date;
   startMinute: number;
   endMinute: number | null;
@@ -126,6 +127,7 @@ export class ScheduleVisitUseCase {
         ? Visit.scheduleUnassigned({
             id,
             careRecipientId: command.careRecipientId,
+            subscriptionId: command.subscriptionId,
             scheduledDate: command.scheduledDate,
             window,
             type: command.visitType,
@@ -138,6 +140,7 @@ export class ScheduleVisitUseCase {
             id,
             caregiverId: command.caregiverId,
             careRecipientId: command.careRecipientId,
+            subscriptionId: command.subscriptionId,
             scheduledDate: command.scheduledDate,
             window,
             type: command.visitType,

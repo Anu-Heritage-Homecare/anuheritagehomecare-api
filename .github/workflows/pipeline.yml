@@ -213,10 +213,9 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Run database migrations (production)
-        run: |
-          export DATABASE_URL="$(grep -E '^DATABASE_URL=' deploy/.env | cut -d= -f2-)"
-          npx prisma migrate deploy
+      # Migrations run ON the VPS (the one-shot `migrate` compose service), not here:
+      # the database is co-located in the VPS compose network and is unreachable from
+      # the runner. See the deploy script below.
 
       - name: Sync deploy files and env to the VPS
         uses: appleboy/scp-action@v0.1.7
@@ -247,6 +246,9 @@ jobs:
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             export API_IMAGE="$API_IMAGE"
             docker compose -f docker-compose.prod.yml pull
+            # Apply migrations once the co-located db is healthy, then exit; `run`
+            # starts the db via depends_on and tears the migrate container down after.
+            docker compose -f docker-compose.prod.yml run --rm migrate
             # --remove-orphans tears down the retired Caddy container so it frees
             # ports 80/443 for the host nginx.
             docker compose -f docker-compose.prod.yml up -d --remove-orphans

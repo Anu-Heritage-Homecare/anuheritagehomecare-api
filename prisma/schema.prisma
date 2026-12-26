@@ -1495,6 +1495,8 @@ model Visit {
   caregiverId         String?     @db.Uuid
   assignedAt          DateTime?
   careRecipientId     String      @db.Uuid
+  // The subscription this visit draws its hours from, when it is subscription care.
+  subscriptionId      String?     @db.Uuid
   scheduledDate       DateTime    @db.Date
   startMinute         Int
   endMinute           Int
@@ -1766,6 +1768,8 @@ model Subscription {
   careRecipientId   String             @db.Uuid
   planType          CarePlanType
   startDate         DateTime           @db.Date
+  // Contracted care hours the monthly price was computed from; null for quoted plans.
+  contractedHours   Int?
   currency          Currency
   monthlyPriceMinor Int
   status            SubscriptionStatus @default(PENDING_PAYMENT)
@@ -1977,6 +1981,7 @@ enum CarePlanType {
   STANDARD_MONTHLY
   PREMIUM
   LIVE_IN
+  CUSTOMIZED
 
   @@map("care_plan_type")
 }
@@ -2527,6 +2532,7 @@ model SubscriptionOps {
   activatedAt         DateTime? @db.Date
   flexAllocatedTenths Int?
   flexConsumedTenths  Int?
+  flexRolledTenths    Int?
   flexCycleEndsAt     DateTime? @db.Date
   createdAt           DateTime  @default(now())
   updatedAt           DateTime  @updatedAt

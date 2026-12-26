@@ -11,6 +11,7 @@ import { GetBookingUseCase } from './application/use-cases/get-booking.use-case'
 import { ListBookingsUseCase } from './application/use-cases/list-bookings.use-case';
 import { ListSubscriptionsUseCase } from './application/use-cases/list-subscriptions.use-case';
 import { QuoteFlexibleBookingUseCase } from './application/use-cases/quote-flexible-booking.use-case';
+import { QuoteSubscriptionUseCase } from './application/use-cases/quote-subscription.use-case';
 import { BOOKING_REPOSITORY } from './domain/booking.repository';
 import { SUBSCRIPTION_REPOSITORY } from './domain/subscription.repository';
 import { PrismaCareRecipientAccess } from './infrastructure/access/prisma-care-recipient-access';
@@ -35,6 +36,7 @@ import { SubscriptionsController } from './presentation/subscriptions.controller
     ListBookingsUseCase,
     CreateSubscriptionUseCase,
     ListSubscriptionsUseCase,
+    QuoteSubscriptionUseCase,
     ChangeSubscriptionPlanUseCase,
     { provide: BOOKING_REPOSITORY, useClass: BookingPrismaRepository },
     { provide: SUBSCRIPTION_REPOSITORY, useClass: SubscriptionPrismaRepository },

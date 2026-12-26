@@ -49,6 +49,61 @@ describe('SubscriptionOps', () => {
     expect(record.timeline.at(-1)?.type).toBe(SubscriptionOpsEventType.RenewalCompleted);
   });
 
+  it('opens the hours cycle from a contracted allocation', () => {
+    const record = ops();
+    record.openCycle(400, CYCLE_END, T0);
+    expect(record.flexAllocatedTenths).toBe(400);
+    expect(record.flexConsumedTenths).toBe(0);
+    expect(record.flexRemainingTenths).toBe(400);
+    expect(record.flexCycleEndsAt).toEqual(CYCLE_END);
+  });
+
+  it('consumes delivered hours from the cycle balance', () => {
+    const record = ops();
+    record.setFlexibleHours(400, 285, CYCLE_END, 'admin-1', T0);
+    record.consumeHours(15, T1); // 1.5h delivered
+    expect(record.flexConsumedTenths).toBe(300);
+    expect(record.flexRemainingTenths).toBe(100);
+  });
+
+  it('does not meter a subscription with no hours allocation', () => {
+    const record = ops();
+    record.consumeHours(15, T1);
+    expect(record.flexConsumedTenths).toBeNull();
+  });
+
+  it('renews with the capped rollover of unused hours', () => {
+    const record = ops();
+    // 40h allocated, 28.5h consumed: 11.5h unused. Premium (40 percent) entitles
+    // 16h, so all 11.5h unused roll into the fresh 40h cycle.
+    record.setFlexibleHours(400, 285, CYCLE_END, 'admin-1', T0);
+    record.renewCycle(400, 4_000, 'Renewed', 'System', T1);
+    expect(record.flexAllocatedTenths).toBe(515);
+    expect(record.flexConsumedTenths).toBe(0);
+    expect(record.flexRolledTenths).toBe(115);
+  });
+
+  it('caps the rollover at the plan entitlement', () => {
+    const record = ops();
+    // 35h unused but Premium entitles only 16h, so 16h roll.
+    record.setFlexibleHours(400, 50, CYCLE_END, 'admin-1', T0);
+    record.renewCycle(400, 4_000, 'Renewed', 'System', T1);
+    expect(record.flexAllocatedTenths).toBe(560);
+    expect(record.flexRolledTenths).toBe(160);
+  });
+
+  it('does not roll previously rolled hours a second time', () => {
+    const record = ops();
+    record.setFlexibleHours(100, 0, CYCLE_END, 'admin-1', T0);
+    record.renewCycle(100, 10_000, 'Renewed', 'System', T1); // rolls the full 100
+    expect(record.flexRolledTenths).toBe(100);
+    // Nothing consumed: the 100 rolled survive but may not roll again; only the
+    // fresh 100 unused are eligible, so the rollover is 100, not 200.
+    record.renewCycle(1_000, 10_000, 'Renewed again', 'System', T1);
+    expect(record.flexRolledTenths).toBe(100);
+    expect(record.flexAllocatedTenths).toBe(1_100);
+  });
+
   it('assigns a coordinator and appends notes, rejecting an empty note', () => {
     const record = ops();
     record.assignCoordinator('coord-1', 'admin-1', T0);

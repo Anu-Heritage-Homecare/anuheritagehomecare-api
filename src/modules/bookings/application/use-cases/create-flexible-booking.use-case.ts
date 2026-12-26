@@ -4,10 +4,17 @@ import { BookingConfig } from '@config/configuration';
 import { CLOCK, Clock } from '@shared/application/ports/clock.port';
 import { ID_GENERATOR, IdGenerator } from '@shared/application/ports/id-generator.port';
 import { NotFoundDomainException, ValidationException } from '@shared/domain/domain-exception';
+import { Money } from '@shared/domain/money.vo';
 import {
   CARE_PLAN_REPOSITORY,
   CarePlanRepository,
 } from '@modules/care-plans/domain/care-plan.repository';
+import { CarePlan } from '@modules/care-plans/domain/care-plan.entity';
+import { pricingConfigForCurrency } from '@modules/care-plans/domain/pricing/anu-pricing.config';
+import {
+  FlexibleRateOption,
+  priceFlexibleBooking,
+} from '@modules/care-plans/domain/pricing/pricing-policy';
 import { Booking } from '../../domain/booking.entity';
 import { BOOKING_REPOSITORY, BookingRepository } from '../../domain/booking.repository';
 import { BookingPrice } from '../../domain/value-objects/booking-price.vo';
@@ -50,25 +57,20 @@ export class CreateFlexibleBookingUseCase {
         'That plan is a monthly subscription; subscribe to it instead of booking hourly',
       );
     }
-    plan.assertHoursAllowed(command.hours);
 
-    const price = plan.priceFor(command.currency);
-    if (price === null) {
-      throw new ValidationException('The selected plan is not offered in your currency');
-    }
+    const { price: bookingPrice, hours } = this.resolvePrice(plan, command);
+    plan.assertHoursAllowed(hours);
 
     const startTime = TimeOfDay.fromString(command.startTime);
     this.assertWithinBusinessHours(startTime);
     const serviceDate = this.parseFutureDate(command.serviceDate, startTime);
-
-    const bookingPrice = BookingPrice.compute(price.unitAmount, price.serviceFee, command.hours);
 
     const booking = Booking.createFlexible({
       id: this.ids.generate(),
       ownerId: command.ownerId,
       careRecipientId: command.careRecipientId,
       planType: plan.type,
-      hours: command.hours,
+      hours,
       serviceDate,
       startTime,
       price: bookingPrice,
@@ -79,6 +81,50 @@ export class CreateFlexibleBookingUseCase {
     booking.clearDomainEvents();
 
     return toBookingResult(booking);
+  }
+
+  /**
+   * The price to snapshot and the billed hours. A market with configured figures
+   * (Nigeria) prices the chosen rate option through the engine: standard hourly
+   * bills the chosen hours, the session options are fixed length all in figures,
+   * and the 24h option is quote required so it cannot be self booked. A market
+   * with no figures (United States) offers only standard hourly at the catalog
+   * price, since the session options have no figures yet.
+   */
+  private resolvePrice(
+    plan: CarePlan,
+    command: CreateFlexibleBookingCommand,
+  ): { price: BookingPrice; hours: number } {
+    const config = pricingConfigForCurrency(command.currency);
+    if (config !== null) {
+      const breakdown = priceFlexibleBooking(command.rateOption, command.hours, config);
+      if (breakdown.quoteRequired) {
+        throw new ValidationException(
+          'This option needs an office quote before booking; contact support',
+        );
+      }
+      return {
+        price: BookingPrice.ofSubtotal({
+          hourlyRate: Money.fromMinor(config.hourlyRateMinor, command.currency),
+          hours: breakdown.hours,
+          subtotal: Money.fromMinor(breakdown.subtotalMinor, command.currency),
+          serviceFee: Money.fromMinor(0, command.currency),
+        }),
+        hours: breakdown.hours,
+      };
+    }
+
+    if (command.rateOption !== FlexibleRateOption.StandardHourly) {
+      throw new ValidationException('That rate option is not offered in your market');
+    }
+    const price = plan.priceFor(command.currency);
+    if (price === null) {
+      throw new ValidationException('The selected plan is not offered in your currency');
+    }
+    return {
+      price: BookingPrice.compute(price.unitAmount, price.serviceFee, command.hours),
+      hours: command.hours,
+    };
   }
 
   private assertWithinBusinessHours(startTime: TimeOfDay): void {

@@ -16,7 +16,9 @@ FROM node:22-alpine AS build
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npx prisma generate && npm run build && npm prune --omit=dev
+# Prune dev deps for a slim runtime, then re-add only the pinned Prisma CLI so the
+# VPS can run `prisma migrate deploy` against the co-located database on deploy.
+RUN npx prisma generate && npm run build && npm prune --omit=dev && npm install prisma@^6.1.0 --no-save
 
 ##########################################################
 # Stage 3: minimal runtime image (non root)

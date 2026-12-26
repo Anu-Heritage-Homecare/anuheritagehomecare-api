@@ -8,6 +8,7 @@ import { CarePlanRepository } from '@modules/care-plans/domain/care-plan.reposit
 import { VisitScheduler } from '@modules/visits/application/ports/visit-scheduler.port';
 import { Clock } from '@shared/application/ports/clock.port';
 import { PayableType } from '../../domain/payable-type.enum';
+import { SubscriptionHoursInitializer } from '../../application/ports/subscription-hours-initializer.port';
 import { BookingsPayableService } from './bookings-payable-service';
 
 const NOW = new Date('2026-02-01T00:00:00.000Z');
@@ -59,9 +60,26 @@ function fakeSubscription(status: SubscriptionStatus): Subscription {
     activate() {
       current = SubscriptionStatus.Active;
     },
+    id: 'sub-1',
+    contractedHours: 40,
     careRecipientId: 'care-1',
     startDate: NOW,
   } as unknown as Subscription;
+}
+
+interface RecordingInitializer extends SubscriptionHoursInitializer {
+  calls: number;
+}
+
+function recordingInitializer(): RecordingInitializer {
+  const init: RecordingInitializer = {
+    calls: 0,
+    openCycle: () => {
+      init.calls += 1;
+      return Promise.resolve();
+    },
+  };
+  return init;
 }
 
 function bookingRepo(booking: Booking | null): BookingRepository {
@@ -86,12 +104,14 @@ function serviceWith(
   scheduler: RecordingScheduler,
   booking: Booking | null,
   subscription: Subscription | null,
+  initializer: SubscriptionHoursInitializer = recordingInitializer(),
 ): BookingsPayableService {
   return new BookingsPayableService(
     bookingRepo(booking),
     subscriptionRepo(subscription),
     plans,
     scheduler,
+    initializer,
     clock,
   );
 }
@@ -115,14 +135,17 @@ describe('BookingsPayableService visit generation', () => {
     expect(scheduler.oneOffCalls).toBe(0);
   });
 
-  it('generates recurring visits the first time a subscription is activated', async () => {
+  it('generates recurring visits and opens the hours cycle on first activation', async () => {
     const scheduler = recordingScheduler();
+    const initializer = recordingInitializer();
     await serviceWith(
       scheduler,
       null,
       fakeSubscription(SubscriptionStatus.PendingPayment),
+      initializer,
     ).markPaid(PayableType.Subscription, 'sub-1');
     expect(scheduler.subscriptionCalls).toBe(1);
+    expect(initializer.calls).toBe(1);
   });
 
   it('does not regenerate when a subscription is already active', async () => {

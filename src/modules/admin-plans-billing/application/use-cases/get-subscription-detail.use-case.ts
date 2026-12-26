@@ -4,6 +4,7 @@ import {
   CARE_PLAN_REPOSITORY,
   CarePlanRepository,
 } from '@modules/care-plans/domain/care-plan.repository';
+import { isLowBalance } from '@modules/care-plans/domain/pricing/billing-schedule';
 import { CLOCK, Clock } from '@shared/application/ports/clock.port';
 import { NotFoundDomainException } from '@shared/domain/domain-exception';
 import {
@@ -101,11 +102,13 @@ export class GetSubscriptionDetailUseCase {
     }
     const allocated = detail.flexAllocatedTenths;
     const used = detail.flexConsumedTenths ?? 0;
+    const remaining = Math.max(0, allocated - used);
     return {
       allocatedHours: allocated / 10,
       usedHours: used / 10,
-      remainingHours: Math.max(0, allocated - used) / 10,
+      remainingHours: remaining / 10,
       percentUsed: allocated === 0 ? 0 : Math.round((used / allocated) * 1000) / 10,
+      lowBalance: isLowBalance(remaining, allocated),
       cycleEndsAt: detail.flexCycleEndsAt === null ? null : detail.flexCycleEndsAt.toISOString(),
     };
   }

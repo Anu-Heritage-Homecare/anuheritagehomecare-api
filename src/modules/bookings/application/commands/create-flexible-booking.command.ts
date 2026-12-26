@@ -1,5 +1,6 @@
 import { Currency } from '@shared/domain/currency.enum';
 import { CarePlanType } from '@modules/care-plans/domain/care-plan-type.enum';
+import { FlexibleRateOption } from '@modules/care-plans/domain/pricing/pricing-policy';
 
 /**
  * Command to create a Flexible (hourly) booking. `ownerId` and `currency` are
@@ -12,6 +13,7 @@ export interface CreateFlexibleBookingCommand {
   ownerId: string;
   currency: Currency;
   planType: CarePlanType;
+  rateOption: FlexibleRateOption;
   careRecipientId: string;
   hours: number;
   serviceDate: string;
